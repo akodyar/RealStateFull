@@ -1,0 +1,15 @@
+services:
+  realstate:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SECURE_COOKIES: ${SECURE_COOKIES:-0}
+    volumes:
+      - rental_data:/srv/realstate/data
+    restart: unless-stopped
+volumes:
+  rental_data:

@@ -1,0 +1,1 @@
+"""RealStateFull rental management platform."""
