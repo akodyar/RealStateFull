@@ -1,6 +1,6 @@
-"""Transactional integration tests against a fresh temporary database."""
-import os, tempfile, unittest, secrets
-from pathlib import Path
+"""Transactional integration tests against an isolated PostgreSQL schema."""
+import os, unittest, secrets
+from postgres_test_support import isolated_postgres
 from datetime import date, timedelta
 from fastapi.testclient import TestClient
 import app.db as database
@@ -10,10 +10,11 @@ from app.finance import fee
 class RentalFlow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp=tempfile.TemporaryDirectory()
+        cls.isolation=isolated_postgres()
+        print("Database test engine:",cls.isolation.__enter__())
+        cls.addClassCleanup(cls.isolation.__exit__,None,None,None)
         password=secrets.token_urlsafe(24)
         os.environ["DEMO_PASSWORD"]=password
-        database.DB_PATH=Path(cls.tmp.name)/"test.db"
         cls.runtime=TestClient(app)
         cls.runtime.__enter__()
         cls.clients={}
@@ -27,7 +28,6 @@ class RentalFlow(unittest.TestCase):
     def tearDownClass(cls):
         for c in cls.clients.values(): c.close()
         cls.runtime.__exit__(None,None,None)
-        cls.tmp.cleanup()
     def get(self,role,path):
         r=self.clients[role].get("/api"+path);self.assertEqual(r.status_code,200,r.text);return r.json()
     def post(self,role,path,body=None,status=200):
@@ -45,7 +45,7 @@ class RentalFlow(unittest.TestCase):
         self.assertEqual(r.status_code,403)
     def test_02_end_to_end(self):
         owner=self.get("owner","/me"); renter=self.get("renter2","/me");agent=self.get("agent","/me");system=self.get("system","/me")
-        unit=next(x for x in self.get("owner","/units") if x["title"]=="Park View Apartment")
+        unit=next(x for x in self.get("owner","/units") if x["title"]=="شوقەی دیدەنی پارک")
         uid=unit["id"]
         a=self.post("renter2",f"/units/{uid}/apply",{"kind":"application","message":"Interested"})["id"]
         self.post("agent",f"/applications/{a}/review",{"status":"Approved"})
@@ -113,7 +113,35 @@ class RentalFlow(unittest.TestCase):
         self.post("admin",f"/contracts/{kid}/deposit-settle",{"refund":"100000","deduction":"0","authorized":True,"evidence":"Demo refund"})
         self.post("admin",f"/contracts/{kid}/action",{"action":"terminate","legal_review":True,"evidence":"Demo close-out"})
         self.assertTrue(any(x["id"]==uid for x in self.runtime.get("/api/listings").json()))
-    def test_03_exact_fee(self):
+    def test_03_localization_and_documents(self):
+        shell=self.runtime.get("/")
+        self.assertEqual(shell.status_code,200)
+        self.assertIn('lang="ckb" dir="rtl"',shell.text)
+        self.assertIn('id="root"',shell.text)
+        bundle=self.runtime.get("/static/app.js")
+        self.assertEqual(bundle.status_code,200)
+        self.assertIn("React",bundle.text)
+        self.assertIn("چوونەژوورەوە",bundle.text)
+        denied=self.clients["renter"].get("/api/users")
+        self.assertEqual(denied.status_code,403)
+        self.assertRegex(denied.json()["detail"], r"[\u0600-\u06ff]")
+        printout=self.clients["renter"].get("/api/contracts/1/print")
+        self.assertEqual(printout.status_code,200)
+        self.assertIn('lang="ckb" dir="rtl"',printout.text)
+        self.assertIn("گرێبەستی کرێ",printout.text)
+        report=self.clients["owner"].get("/api/reports/invoices.csv")
+        self.assertEqual(report.status_code,200)
+        self.assertIn("پسوڵە",report.text)
+        unit_id=self.get("owner","/units")[0]["id"]
+        content=b"%PDF-1.4\n% Test-only bytea document\n"
+        owner=self.clients["owner"]
+        response=owner.post("/api/documents",params={"name":"test.pdf","purpose":"ownership","unit_id":unit_id},content=content)
+        self.assertEqual(response.status_code,200,response.text)
+        path="/api/documents/"+str(response.json()["id"])
+        self.assertEqual(owner.get(path).content,content)
+        self.assertEqual(self.clients["renter2"].get(path).status_code,403)
+
+    def test_04_exact_fee(self):
         self.assertEqual(fee(100000000,500,"percent"),5000000)
 
 if __name__=="__main__": unittest.main()

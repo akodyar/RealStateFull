@@ -2,8 +2,9 @@ import secrets, os
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, Request
 from .db import *
+from .localization import error, label
 
-def fail(message="Not authorized.",status=403): raise HTTPException(status,message)
+def fail(message="Not authorized.",status=403): raise HTTPException(status,error(message))
 def require(condition,message="Not authorized.",status=403):
     if not condition: fail(message,status)
 

@@ -5,3 +5,6 @@ __pycache__
 *.db
 .env
 tests
+frontend/node_modules
+backups
+*.dump

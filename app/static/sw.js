@@ -1,4 +1,4 @@
-const CACHE='realstate-shell-v1';
+const CACHE='realstate-react-ckb-v2';
 const SHELL=['/','/static/styles.css','/static/app.js','/static/icon.svg','/manifest.webmanifest'];
 self.addEventListener('install',ev=>ev.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',ev=>ev.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));

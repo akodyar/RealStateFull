@@ -34,7 +34,7 @@ Multiple roles are allowed; server enforces actual roles and IDs. System Agent i
 7. Contract amendments and renewals require fresh approval; preserve previous agreements.
 
 ## Architecture
-FastAPI/Python modular monolith with OpenAPI, server-side SQLite transactional database (WAL, foreign keys, busy timeout), responsive no-build browser client; chosen because .NET SDK and dependency installation are unavailable here. SQLite is appropriate for local evaluation and a modest single-instance deployment; migrate to PostgreSQL before multi-instance or large-scale production. Auth uses salted scrypt, opaque expiring sessions, CSRF token, server permission checks, parameterized SQL, persistent audit. Deploy behind HTTPS, set secure cookie and production mode, restrict docs, establish backups. See README and production checklist.
+FastAPI/Python modular monolith with OpenAPI, PostgreSQL transactional database (identity primary keys, foreign keys, advisory transaction locking and exact integer financial arithmetic), and a responsive React client localized in Kurdish Sorani with RTL. Deploy with the provided Docker Compose configuration or a separately provisioned PostgreSQL server; validate the deployed driver and load/concurrency characteristics before production. Auth uses salted scrypt, opaque expiring sessions, CSRF token, server permission checks, parameterized SQL, persistent audit. Deploy behind HTTPS, set secure cookie and production mode, restrict docs, establish backups. See README and production checklist.
 
 ## ER diagram
 ```mermaid

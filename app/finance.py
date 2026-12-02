@@ -12,7 +12,7 @@ def invoice(c,k,payer,recipient,category,source,period,amount,due):
     existing=one(c,"SELECT id FROM invoices WHERE contract_id=? AND category=? AND source=? AND period=?",(k["id"],category,source,period))
     if existing: return existing["id"]
     iid=insert(c,"invoices",contract_id=k["id"],payer_id=payer,recipient_id=recipient,category=category,period=period,source=source,amount=amount,currency=k["currency"],due=due)
-    notice(c,payer,f"New {category} invoice #{iid}.")
+    notice(c,payer,f"پسوڵەی نوێی {label(category)} ژمارە {iid}.")
     return iid
 
 def snapshot_fee_rules(c,k):
@@ -91,6 +91,6 @@ def verify_payment(c,u,p):
                 commission=max(0,fee(totals["base"]+amount,manager["fee_value"],"percent")-totals["earned"])
                 insert(c,"management_bases",assignment_id=manager["id"],payment_id=p["id"],invoice_id=a["id"],amount=amount,fee=commission)
                 invoice(c,k,k["owner_id"],manager["agent_id"],"Management fee",f"collected:{manager['id']}:{p['id']}:{a['id']}",a["period"],commission,today())
-        notice(c,a["payer_id"],f"Payment {p['reference']} verified for {a['category']}.")
+        notice(c,a["payer_id"],f"پارەدانی {p['reference']} بۆ {label(a['category'])} پشتڕاست کرایەوە.")
     c.execute("UPDATE payments SET status='Verified',verified_by=?,verified_at=? WHERE id=?",(u["id"],now(),p["id"]))
     audit(c,u["id"],"verify","payment",p["id"])
